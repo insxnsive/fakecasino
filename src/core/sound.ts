@@ -387,6 +387,68 @@ class SoundManager {
         break;
       }
 
+      case 'casino-floor-loop':
+      case 'slot-bonus-loop': {
+        if (loop) this.stop(name);
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const env = ctx.createGain();
+        const bonus = name === 'slot-bonus-loop';
+        osc.type = 'sine';
+        osc.frequency.value = (bonus ? 220 : 110) * rate;
+        osc2.type = 'triangle';
+        osc2.frequency.value = (bonus ? 330 : 164.81) * rate;
+        env.gain.value = 0.05;
+        osc.connect(env);
+        osc2.connect(env);
+        env.connect(out);
+        osc.start(now);
+        osc2.start(now);
+        if (loop) {
+          this.activeLoops.set(name, {
+            stop: () => {
+              try {
+                osc.stop();
+                osc2.stop();
+              } catch {
+                // already stopped
+              }
+            }
+          });
+        } else {
+          osc.stop(now + 2);
+          osc2.stop(now + 2);
+        }
+        break;
+      }
+
+      case 'voice-big-win':
+      case 'voice-mega-jackpot':
+      case 'voice-fever-mode': {
+        const base = name === 'voice-mega-jackpot' ? 180 : name === 'voice-fever-mode' ? 240 : 220;
+        const steps = name === 'voice-mega-jackpot' ? 7 : 5;
+        for (let idx = 0; idx < steps; idx++) {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          const formant = ctx.createBiquadFilter();
+          formant.type = 'bandpass';
+          formant.Q.value = 6;
+          formant.frequency.value = 600 + idx * 90;
+          const t = now + idx * 0.14;
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(base * (1 + idx * 0.08) * rate, t);
+          env.gain.setValueAtTime(0.0001, t);
+          env.gain.linearRampToValueAtTime(0.22, t + 0.02);
+          env.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+          osc.connect(formant);
+          formant.connect(env);
+          env.connect(out);
+          osc.start(t);
+          osc.stop(t + 0.14);
+        }
+        break;
+      }
+
       case 'bucket-hit-low':
       default: {
         const osc = ctx.createOscillator();

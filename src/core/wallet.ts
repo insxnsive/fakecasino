@@ -142,6 +142,17 @@ class WalletStore {
     return true;
   }
 
+  public refundBet(amount: number, game: GameId): void {
+    const refund = roundCents(amount);
+    if (!Number.isFinite(refund) || refund <= 0) return;
+    this.state.balance = roundCents(this.state.balance + refund);
+    this.state.totalWagered = roundCents(Math.max(0, this.state.totalWagered - refund));
+    this.state.netPnL = roundCents(this.state.totalWon - this.state.totalWagered);
+    this.pushHistory({ game, type: 'bet', amount: -refund, label: 'refund' });
+    this.save();
+    this.emit();
+  }
+
   public addWin(amount: number, multiplier: number, game: GameId): void {
     const payout = roundCents(amount);
     if (!Number.isFinite(payout) || payout <= 0) return;
