@@ -505,7 +505,6 @@ export function mountPlinko(container: HTMLElement): void {
   let cacheW = 0;
   let cacheH = 0;
   let ballImg: HTMLImageElement | null = null;
-  let gateImg: HTMLImageElement | null = null;
 
   for (let i = 0; i < 120; i++) rings.push({ x: 0, y: 0, start: -1 });
 
@@ -1042,9 +1041,6 @@ export function mountPlinko(container: HTMLElement): void {
   void assets.getImage('prop-plinko-ball').then((img) => {
     if (mounted) ballImg = img;
   });
-  void assets.getImage('prop-fever-gate').then((img) => {
-    if (mounted) gateImg = img;
-  });
   void assets.getImage('badge-fever').then((img) => {
     if (mounted) feverImg.src = img.src;
   });
@@ -1066,10 +1062,11 @@ export function mountPlinko(container: HTMLElement): void {
   const drawBuckets = (now: number): void => {
     const geo = boardGeometry(rows);
     const bucketW = geo.dx * scale;
-    const bucketH = Math.max(30, geo.dy * scale * 0.95);
+    const bucketH = Math.max(34, geo.dy * scale * 1.02);
     const top = py(bucketTopY(rows));
     const feverOn = feverEndsAt > now;
-    const fontSize = Math.max(8, Math.min(15, bucketW * 0.3));
+    const baseFont = Math.max(12, Math.min(16, bucketW * 0.32));
+    const plateW = Math.max(12, bucketW - 5);
 
     for (let k = 0; k <= rows; k++) {
       const cx = px(bucketX(rows, k));
@@ -1081,15 +1078,15 @@ export function mountPlinko(container: HTMLElement): void {
       const popScale = popping ? 1 + 0.13 * Math.sin((Math.PI * elapsed) / 0.24) : 1;
 
       const fill = ctx.createLinearGradient(0, top, 0, top + bucketH);
-      fill.addColorStop(0, feverOn ? '#4a1145' : '#2d0d38');
-      fill.addColorStop(1, '#12060f');
+      fill.addColorStop(0, feverOn ? '#3a0f3d' : '#260a31');
+      fill.addColorStop(1, '#0d0413');
       ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.roundRect(x, top, bucketW - 2, bucketH, Math.min(6, bucketW * 0.18));
       ctx.fill();
 
-      ctx.lineWidth = popping ? 2.4 : 1.2;
-      ctx.strokeStyle = `rgba(255, 56, 184, ${0.4 + edge * 0.5})`;
+      ctx.lineWidth = popping ? 2.4 : 1.4;
+      ctx.strokeStyle = `rgba(255, 56, 184, ${0.55 + edge * 0.4})`;
       if (popping || edge > 0.9) {
         ctx.shadowColor = feverOn ? '#ffd7f2' : '#ff38b8';
         ctx.shadowBlur = 8 + edge * 10;
@@ -1098,16 +1095,33 @@ export function mountPlinko(container: HTMLElement): void {
       ctx.shadowBlur = 0;
 
       const value = bucketValue(k);
+      const label = formatMult(value);
+      ctx.font = `900 ${baseFont}px Inter, system-ui, sans-serif`;
+      let labelSize = baseFont;
+      let labelWidth = ctx.measureText(label).width;
+      while (labelWidth > plateW - 4 && labelSize > 9) {
+        labelSize -= 0.5;
+        ctx.font = `900 ${labelSize}px Inter, system-ui, sans-serif`;
+        labelWidth = ctx.measureText(label).width;
+      }
+
+      const plateH = Math.min(bucketH - 6, labelSize + 8);
+      ctx.fillStyle = '#0b0410';
+      ctx.beginPath();
+      ctx.roundRect(cx - plateW / 2, top + (bucketH - plateH) / 2, plateW, plateH, 4);
+      ctx.fill();
+
       ctx.save();
       ctx.translate(cx, top + bucketH * 0.54);
       ctx.scale(popScale, popScale);
-      ctx.font = `900 ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.font = `900 ${labelSize}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = feverOn ? '#ffffff' : edge > 0.85 ? '#fff2a1' : '#ffc94a';
+      ctx.fillStyle = feverOn ? '#fff3c4' : '#ffe9a8';
       ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-      ctx.shadowBlur = 3;
-      ctx.fillText(formatMult(value), 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 1;
+      ctx.fillText(label, 0, 0);
       ctx.restore();
     }
   };
@@ -1116,29 +1130,56 @@ export function mountPlinko(container: HTMLElement): void {
     const gx = px(gateX(rows, now));
     const gy = py(gateY(rows));
     const geo = boardGeometry(rows);
-    const gw = Math.max(34, geo.dx * scale * 3.4);
-    const gh = Math.max(13, geo.dy * scale * 1.15);
+    const gw = Math.max(46, geo.dx * scale * 3.8);
+    const gh = Math.max(16, geo.dy * scale * 1.25);
     const feverOn = feverEndsAt > now;
 
     ctx.save();
-    ctx.globalAlpha = feverOn ? 0.22 : 1;
-    ctx.shadowColor = '#ffc94a';
-    ctx.shadowBlur = feverOn ? 4 : 16;
-    if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) {
-      ctx.drawImage(gateImg, gx - gw / 2, gy - gh / 2, gw, gh);
-    } else {
-      const grad = ctx.createLinearGradient(0, gy - gh / 2, 0, gy + gh / 2);
-      grad.addColorStop(0, '#fff8cf');
-      grad.addColorStop(0.5, '#ffc94a');
-      grad.addColorStop(1, '#a95a0b');
-      ctx.fillStyle = grad;
+    ctx.globalAlpha = feverOn ? 0.35 : 1;
+
+    ctx.fillStyle = '#2b1202';
+    ctx.beginPath();
+    ctx.roundRect(gx - gw / 2 - 2, gy - gh / 2 - 2, gw + 4, gh + 4, (gh + 4) / 2);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(0, gy - gh / 2, 0, gy + gh / 2);
+    grad.addColorStop(0, '#fff6c6');
+    grad.addColorStop(0.55, '#ffc94a');
+    grad.addColorStop(1, '#b56a06');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(gx - gw / 2, gy - gh / 2, gw, gh, gh / 2);
+    ctx.fill();
+    ctx.strokeStyle = '#5a2a04';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#8a4a06';
+    ctx.beginPath();
+    ctx.roundRect(gx - gw * 0.08, gy - gh * 0.22, gw * 0.16, gh * 0.44, 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffeaa0';
+    ctx.strokeStyle = '#5a2a04';
+    ctx.lineWidth = 1;
+    for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.roundRect(gx - gw / 2, gy - gh / 2, gw, gh, gh / 2);
+      ctx.arc(gx + side * gw * 0.34, gy, gh * 0.17, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#7a3a08';
-      ctx.lineWidth = 1;
       ctx.stroke();
     }
+
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - gh / 2 - gh * 0.55);
+    ctx.lineTo(gx - gh * 0.28, gy - gh / 2);
+    ctx.lineTo(gx + gh * 0.28, gy - gh / 2);
+    ctx.closePath();
+    ctx.fillStyle = '#ffcf5a';
+    ctx.fill();
+    ctx.strokeStyle = '#5a2a04';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
     ctx.restore();
   };
 
@@ -1161,30 +1202,37 @@ export function mountPlinko(container: HTMLElement): void {
   const drawBall = (ball: LiveBall, now: number): void => {
     const p = sampleBallPosition(ball.path, now, motionOff);
     const geo = boardGeometry(ball.path.rows);
-    const r = Math.max(2.5, geo.ballRadius * scale);
+    const r = Math.max(3.4, geo.ballRadius * scale * 1.08);
     const x = px(p.x);
     const y = py(p.y);
 
     ctx.save();
-    ctx.shadowColor = 'rgba(255, 73, 59, 0.85)';
-    ctx.shadowBlur = 10;
     if (ballImg && ballImg.complete && ballImg.naturalWidth > 0) {
-      const size = r * 2.6;
+      const size = r * 3.4;
+      ctx.globalAlpha = 0.4;
       ctx.drawImage(ballImg, x - size / 2, y - size / 2, size, size);
-    } else {
-      const grad = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.15, x, y, r * 1.15);
-      grad.addColorStop(0, '#fff1e6');
-      grad.addColorStop(0.35, '#ff8a6b');
-      grad.addColorStop(0.8, '#ff493b');
-      grad.addColorStop(1, '#a3120b');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 201, 74, 0.55)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
+
+    ctx.fillStyle = '#240208';
+    ctx.beginPath();
+    ctx.arc(x, y, r + 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff5f3a';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ffd07a';
+    ctx.lineWidth = Math.max(0.8, r * 0.2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff6e6';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.32, y - r * 0.34, Math.max(1, r * 0.34), 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   };
 
