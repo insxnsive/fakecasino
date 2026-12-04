@@ -548,22 +548,6 @@ export function mountPlinko(container: HTMLElement): void {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = Math.max(2.1, geo.pegRadius * scale);
 
-    const plateTop = py(geo.top - 1.8 * geo.dy);
-    const plateBottom = py(bucketTopY(rows) + geo.dy * 1.15);
-    const plateLeft = px(-0.018);
-    const plateRight = px(1.018);
-    const plate = c.createLinearGradient(0, plateTop, 0, plateBottom);
-    plate.addColorStop(0, 'rgba(46, 12, 58, 0.72)');
-    plate.addColorStop(0.6, 'rgba(23, 8, 32, 0.66)');
-    plate.addColorStop(1, 'rgba(12, 5, 18, 0.82)');
-    c.fillStyle = plate;
-    c.beginPath();
-    c.roundRect(plateLeft, plateTop, plateRight - plateLeft, plateBottom - plateTop, 14);
-    c.fill();
-    c.strokeStyle = 'rgba(255, 56, 184, 0.22)';
-    c.lineWidth = 1;
-    c.stroke();
-
     for (let row = 0; row < rows; row++) {
       const count = row + 3;
       for (let i = 0; i < count; i++) {
@@ -598,6 +582,25 @@ export function mountPlinko(container: HTMLElement): void {
     cacheRows = rows;
     cacheW = canvas.width;
     cacheH = canvas.height;
+  };
+
+  const drawBoardPlate = (): void => {
+    const geo = boardGeometry(rows);
+    const plateTop = py(geo.top - 1.8 * geo.dy);
+    const plateBottom = py(bucketTopY(rows) + geo.dy * 1.15);
+    const plateLeft = px(-0.018);
+    const plateRight = px(1.018);
+    const plate = ctx.createLinearGradient(0, plateTop, 0, plateBottom);
+    plate.addColorStop(0, 'rgba(46, 12, 58, 0.72)');
+    plate.addColorStop(0.6, 'rgba(23, 8, 32, 0.66)');
+    plate.addColorStop(1, 'rgba(12, 5, 18, 0.82)');
+    ctx.fillStyle = plate;
+    ctx.beginPath();
+    ctx.roundRect(plateLeft, plateTop, plateRight - plateLeft, plateBottom - plateTop, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 56, 184, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   };
 
   const addRing = (x: number, y: number, now: number): void => {
@@ -1272,7 +1275,7 @@ export function mountPlinko(container: HTMLElement): void {
     if (!W || !H) return;
     ctx.clearRect(0, 0, W, H);
 
-    drawBuckets(now);
+    drawBoardPlate();
 
     for (const ball of balls) {
       if (!motionOff) drawTrail(ball, now);
@@ -1285,6 +1288,7 @@ export function mountPlinko(container: HTMLElement): void {
       ctx.drawImage(pegCache, 0, 0, W, H);
     }
 
+    drawBuckets(now);
     drawRings(now);
     drawGate(now);
     drawClanks(now);
