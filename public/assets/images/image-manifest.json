@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "basePath": "/assets/images/",
+  "assets": {
+    "mascot-tiger": {
+      "png": "/assets/images/mascot-tiger.png",
+      "svg": "/assets/images/mascot-tiger.svg",
+      "width": 483,
+      "height": 483,
+      "category": "mascot",
+      "source": "sheet:raw-sheet-mascots.png",
+      "svgIsProceduralFallback": true
+    },
+    "mascot-zeus": {
+      "png": "/assets/images/mascot-zeus.png",
+      "svg": "/assets/images/mascot-zeus.svg",
+      "width": 528,
+      "height": 528,
+      "category": "mascot",
+      "source": "sheet:raw-sheet-mascots.png",
+      "svgIsProceduralFallback": true
+    },
+    "mascot-spaceman": {
+      "png": "/assets/images/mascot-spaceman.png",
+      "svg": "/assets/images/mascot-spaceman.svg",
+      "width": 492,
+      "height": 492,
+      "category": "mascot",
+      "source": "sheet:raw-sheet-mascots.png",
+      "svgIsProceduralFallback": true
+    },
+    "mascot-loanshark": {
+      "png": "/assets/images/mascot-loanshark.png",
+      "svg": "/assets/images/mascot-loanshark.svg",
+      "width": 512,
+      "height": 512,
+      "category": "mascot",
+      "source": "sheet:raw-sheet-mascots.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-diamond": {
+      "png": "/assets/images/sym-diamond.png",
+      "svg": "/assets/images/sym-diamond.svg",
+      "width": 334,
+      "height": 334,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-emerald": {
+      "png": "/assets/images/sym-emerald.png",
+      "svg": "/assets/images/sym-emerald.svg",
+      "width": 336,
+      "height": 336,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-amethyst": {
+      "png": "/assets/images/sym-amethyst.png",
+      "svg": "/assets/images/sym-amethyst.svg",
+      "width": 325,
+      "height": 325,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-goldhex": {
+      "png": "/assets/images/sym-goldhex.png",
+      "svg": "/assets/images/sym-goldhex.svg",
+      "width": 307,
+      "height": 307,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-crown": {
+      "png": "/assets/images/sym-crown.png",
+      "svg": "/assets/images/sym-crown.svg",
+      "width": 357,
+      "height": 357,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-hourglass": {
+      "png": "/assets/images/sym-hourglass.png",
+      "svg": "/assets/images/sym-hourglass.svg",
+      "width": 324,
+      "height": 324,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-envelope": {
+      "png": "/assets/images/sym-envelope.png",
+      "svg": "/assets/images/sym-envelope.svg",
+      "width": 311,
+      "height": 311,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-wild": {
+      "png": "/assets/images/sym-wild.png",
+      "svg": "/assets/images/sym-wild.svg",
+      "width": 344,
+      "height": 344,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "sym-scatter": {
+      "png": "/assets/images/sym-scatter.png",
+      "svg": "/assets/images/sym-scatter.svg",
+      "width": 332,
+      "height": 332,
+      "category": "slot-symbol",
+      "source": "sheet:raw-sheet-slot-symbols.png",
+      "svgIsProceduralFallback": true
+    },
+    "badge-big-win": {
+      "png": "/assets/images/badge-big-win.png",
+      "svg": "/assets/images/badge-big-win.svg",
+      "width": 491,
+      "height": 491,
+      "category": "badge",
+      "source": "sheet:raw-sheet-vfx-badges.png",
+      "svgIsProceduralFallback": true
+    },
+    "badge-mega-win": {
+      "png": "/assets/images/badge-mega-win.png",
+      "svg": "/assets/images/badge-mega-win.svg",
+      "width": 498,
+      "height": 498,
+      "category": "badge",
+      "source": "sheet:raw-sheet-vfx-badges.png",
+      "svgIsProceduralFallback": true
+    },
+    "badge-giga-jackpot": {
+      "png": "/assets/images/badge-giga-jackpot.png",
+      "svg": "/assets/images/badge-giga-jackpot.svg",
+      "width": 509,
+      "height": 509,
+      "category": "badge",
+      "source": "sheet:raw-sheet-vfx-badges.png",
+      "svgIsProceduralFallback": true
+    },
+    "badge-fever": {
+      "png": "/assets/images/badge-fever.png",
+      "svg": "/assets/images/badge-fever.svg",
+      "width": 494,
+      "height": 494,
+      "category": "badge",
+      "source": "sheet:raw-sheet-vfx-badges.png",
+      "svgIsProceduralFallback": true
+    },
+    "prop-planet": {
+      "png": "/assets/images/prop-planet.png",
+      "svg": "/assets/images/prop-planet.svg",
+      "width": 523,
+      "height": 523,
+      "category": "prop",
+      "source": "sheet:raw-sheet-crash-plinko.png",
+      "svgIsProceduralFallback": true
+    },
+    "prop-explosion": {
+      "png": "/assets/images/prop-explosion.png",
+      "svg": "/assets/images/prop-explosion.svg",
+      "width": 496,
+      "height": 496,
+      "category": "prop",
+      "source": "sheet:raw-sheet-crash-plinko.png",
+      "svgIsProceduralFallback": true
+    },
+    "prop-plinko-ball": {
+      "png": "/assets/images/prop-plinko-ball.png",
+      "svg": "/assets/images/prop-plinko-ball.svg",
+      "width": 358,
+      "height": 358,
+      "category": "prop",
+      "source": "sheet:raw-sheet-crash-plinko.png",
+      "svgIsProceduralFallback": true
+    },
+    "prop-fever-gate": {
+      "png": "/assets/images/prop-fever-gate.png",
+      "svg": "/assets/images/prop-fever-gate.svg",
+      "width": 508,
+      "height": 508,
+      "category": "prop",
+      "source": "sheet:raw-sheet-crash-plinko.png",
+      "svgIsProceduralFallback": true
+    }
+  }
+}
