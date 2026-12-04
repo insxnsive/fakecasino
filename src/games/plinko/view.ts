@@ -288,8 +288,9 @@ const STYLES = `
 .plk-toast {
   position: absolute;
   left: 50%;
-  bottom: 16px;
-  transform: translate(-50%, 12px);
+  top: 46px;
+  bottom: auto;
+  transform: translate(-50%, -8px);
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--plk-gold);
@@ -782,7 +783,7 @@ export function mountPlinko(container: HTMLElement): void {
       bumpFloat();
       vfx.floatingText(stage, `F$${formatMoney(paid)}`, {
         x: bucketPx,
-        y: topPx - 6,
+        y: topPx - 36,
         color: hot ? '#ffd7f2' : '#fff2a1',
         size: hot ? 22 : 15
       });
