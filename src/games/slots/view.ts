@@ -272,27 +272,29 @@ export class SlotsView {
 
         <div class="fc-slots__stage" data-stage></div>
 
-        <div class="fc-slots__console">
-          <div class="fc-console__group">
-            <label class="fc-field" for="fc-slot-bet">
-              <span class="fc-field__label">BET</span>
-              <select id="fc-slot-bet" class="fc-select" data-bet>${options}</select>
-            </label>
-            <button type="button" class="fc-toggle" data-ante aria-pressed="false">ANTE 1.25x<small>DOUBLE BONUS CHANCE</small></button>
-            <button type="button" class="fc-toggle" data-buy aria-pressed="false">BUY FREE SPINS<small>100x BET</small></button>
-          </div>
-          <div class="fc-console__main">
-            <button type="button" class="arcade-primary fc-spin" data-spin>SPIN</button>
-            <div class="fc-auto">
-              <button type="button" class="fc-toggle" data-auto="10">AUTO 10</button>
-              <button type="button" class="fc-toggle" data-auto="50">AUTO 50</button>
-              <button type="button" class="fc-toggle fc-toggle--stop" data-auto="stop" hidden>STOP</button>
+        <div class="fc-slots__rail">
+          <div class="fc-slots__console">
+            <div class="fc-console__group">
+              <label class="fc-field" for="fc-slot-bet">
+                <span class="fc-field__label">BET</span>
+                <select id="fc-slot-bet" class="fc-select" data-bet>${options}</select>
+              </label>
+              <button type="button" class="fc-toggle" data-ante aria-pressed="false">ANTE 1.25x<small>DOUBLE BONUS CHANCE</small></button>
+              <button type="button" class="fc-toggle" data-buy aria-pressed="false">BUY FREE SPINS<small>100x BET</small></button>
             </div>
-            <button type="button" class="fc-toggle" data-turbo aria-pressed="false">TURBO</button>
+            <div class="fc-console__main">
+              <button type="button" class="arcade-primary fc-spin" data-spin>SPIN</button>
+              <div class="fc-auto">
+                <button type="button" class="fc-toggle" data-auto="10">AUTO 10</button>
+                <button type="button" class="fc-toggle" data-auto="50">AUTO 50</button>
+                <button type="button" class="fc-toggle fc-toggle--stop" data-auto="stop" hidden>STOP</button>
+              </div>
+              <button type="button" class="fc-toggle" data-turbo aria-pressed="false">TURBO</button>
+            </div>
           </div>
-        </div>
 
-        <p class="fc-slots__status" data-status role="status" aria-live="polite">Press SPIN to play with fake F$.</p>
+          <p class="fc-slots__status" data-status role="status" aria-live="polite">Press SPIN to play with fake F$.</p>
+        </div>
       </section>
     `;
   }
@@ -346,6 +348,7 @@ export class SlotsView {
       this.stageEl.innerHTML = `
         <div class="fc-rush">
           <div class="fc-temple">
+            <div class="fc-temple__canopy" aria-hidden="true"></div>
             <div class="fc-temple__roof">
               <img class="fc-temple__tiger" data-fallback="mascot-tiger" src="${assets.getUrl('mascot-tiger')}" alt="Fortune Tiger mascot" draggable="false" />
               <span class="fc-temple__name">FORTUNE RUSH</span>
