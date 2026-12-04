@@ -465,10 +465,11 @@ function drawRespinCell(rng: Rng, target: RushSymbol, forceLock: boolean): RushS
   if (u < 0.28) return 'W';
   const symbols: RushSymbol[] = [];
   const weights: number[] = [];
-  for (let i = 0; i < RESULT_SYMBOLS.length; i++) {
-    if (RESULT_SYMBOLS[i] === target) continue;
-    symbols.push(RESULT_SYMBOLS[i]);
-    weights.push(RESULT_WEIGHTS[i]);
+  for (let i = 0; i < RUSH_SYMBOLS.length; i++) {
+    const symbol = RUSH_SYMBOLS[i];
+    if (symbol === 'W' || symbol === target) continue;
+    symbols.push(symbol);
+    weights.push(RUSH_WEIGHTS[i]);
   }
   return rng.pickWeighted(symbols, weights);
 }

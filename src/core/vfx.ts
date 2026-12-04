@@ -11,6 +11,8 @@ const TIER_META: Record<Exclude<WinTier, 'none'>, { title: string; accent: strin
   giga: { title: 'GIGA JACKPOT', accent: '#62eeff', duration: 1800, badge: 'badge-giga-jackpot' }
 };
 
+const TIER_RANK: Record<WinTier, number> = { none: 0, nice: 1, big: 2, mega: 3, giga: 4 };
+
 /** True when motion should be suppressed: user setting or OS preference. */
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return true;
@@ -31,20 +33,25 @@ class DopamineVFX {
   private autoCloseTimer = 0;
   private counterTween: gsap.core.Tween | null = null;
   private counting = false;
+  private activeTier: WinTier = 'none';
 
   public shake(target: HTMLElement, intensity: 'light' | 'medium' | 'heavy' = 'medium'): void {
     if (prefersReducedMotion()) return;
-    const px = intensity === 'heavy' ? 14 : intensity === 'medium' ? 8 : 4;
-    const duration = intensity === 'heavy' ? 0.45 : 0.28;
-    gsap.killTweensOf(target, 'x,y');
+    const el =
+      target === document.body
+        ? (document.querySelector('.fc-stage') as HTMLElement | null) ?? target
+        : target;
+    const px = intensity === 'heavy' ? 4 : intensity === 'medium' ? 3 : 2;
+    const duration = 0.1;
+    gsap.killTweensOf(el, 'x,y');
     gsap.fromTo(
-      target,
+      el,
       { x: -px, y: px * 0.5 },
       {
         x: 0,
         y: 0,
         duration,
-        ease: 'elastic.out(1.4, 0.25)',
+        ease: 'power2.out',
         clearProps: 'transform'
       }
     );
@@ -124,7 +131,10 @@ class DopamineVFX {
       return;
     }
 
+    if (this.activeModal && TIER_RANK[tier] < TIER_RANK[this.activeTier]) return;
+
     this.dismissModal();
+    this.activeTier = tier;
 
     const meta = TIER_META[tier];
     const reduced = prefersReducedMotion();
@@ -256,6 +266,10 @@ class DopamineVFX {
     return this.activeModal !== null;
   }
 
+  public dismiss(): void {
+    this.dismissModal();
+  }
+
   private dismissModal(): void {
     if (this.counterTween) {
       this.counterTween.kill();
@@ -271,6 +285,7 @@ class DopamineVFX {
     }
     this.counting = false;
     sound.stop('coin-fountain-loop');
+    this.activeTier = 'none';
     if (this.keyHandler) {
       document.removeEventListener('keydown', this.keyHandler);
       this.keyHandler = null;
