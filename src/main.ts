@@ -1,6 +1,7 @@
 import './style.css';
 import { assets } from './core/assets';
 import { godMode } from './core/godmode';
+import { createRng } from './core/rng';
 import { sound } from './core/sound';
 import type { GameId, GameModule, GodModeCommand, LuckMode } from './core/types';
 import { wallet } from './core/wallet';
@@ -13,6 +14,9 @@ const GAMES: Record<GameId, GameModule> = {
   plinko: plinkoGame,
   crash: crashGame
 };
+
+/** Seeded stream for shell-side cosmetics such as the bailout wheel. */
+const shellRng = createRng('shell');
 
 const GAME_LABEL: Record<GameId, string> = {
   slots: 'Gates of Fortune',
@@ -326,10 +330,7 @@ function bootstrap(): void {
   // ------------------------------------------------------------------ tabs
 
   const switchGame = (nextId: GameId) => {
-    if (!GAMES[nextId] || nextId === activeGameId) {
-      if (nextId === activeGameId) GAMES[nextId].mount(stageEl);
-      return;
-    }
+    if (!GAMES[nextId] || nextId === activeGameId) return;
     GAMES[activeGameId].unmount();
     activeGameId = nextId;
     app.querySelectorAll<HTMLElement>('[data-nav]').forEach((btn) => {
@@ -395,7 +396,7 @@ function bootstrap(): void {
   });
 
   q<HTMLButtonElement>('[data-wheel]').addEventListener('click', () => {
-    const steps = Math.floor(Math.random() * 20);
+    const steps = Math.floor(shellRng.next() * 20);
     const amount = 5000 + steps * 5000;
     wallet.takeLoanSharkBailout(amount, 'Whale Bailout Wheel');
     closeLoan();

@@ -60,6 +60,8 @@ export class SlotsView {
   private spinning = false;
   private unsettled = 0;
   private unsettledBet = 0;
+  private unsettledStake = 0;
+  private godModeUnsub: (() => void) | null = null;
 
   private stageEl: HTMLElement | null = null;
   private gridEl: HTMLElement | null = null;
@@ -90,6 +92,7 @@ export class SlotsView {
   }
 
   mount(container: HTMLElement): void {
+    if (this.host) this.unmount();
     this.host = container;
     this.ctrl = new AbortController();
     const { signal } = this.ctrl;
@@ -185,7 +188,7 @@ export class SlotsView {
       { signal }
     );
 
-    godMode.subscribe(() => this.syncArmed());
+    this.godModeUnsub = godMode.subscribe(() => this.syncArmed());
     this.syncModeUi();
     this.syncToggleUi();
     this.syncAutoUi();
@@ -195,6 +198,8 @@ export class SlotsView {
 
   unmount(): void {
     this.settlePending();
+    this.godModeUnsub?.();
+    this.godModeUnsub = null;
     this.token += 1;
     this.ctrl?.abort();
     this.ctrl = null;
@@ -232,6 +237,11 @@ export class SlotsView {
 
   triggerGodMode(cmd: GodModeCommand): void {
     if (cmd !== 'slot_freespins' && cmd !== 'slot_500x_orb') return;
+    if (this.buy) {
+      this.buy = false;
+      this.syncToggleUi();
+      this.refreshCostUi();
+    }
     this.syncArmed();
     if (!this.spinning) void this.spin();
   }
@@ -560,6 +570,9 @@ export class SlotsView {
     const token = this.token;
     this.syncModeUi();
     if (this.spinBtn) this.spinBtn.disabled = true;
+    this.setWinText(0);
+    if (this.crestEl) this.crestEl.hidden = true;
+    if (this.gmultEl) this.gmultEl.textContent = '0x';
 
     let force: GodModeCommand | null = null;
     if (godMode.consume('slot_freespins')) force = 'slot_freespins';
@@ -575,11 +588,13 @@ export class SlotsView {
       const outcome = resolveTumbleSpin(slotsRng, bet, ante, buy, luck, force);
       this.unsettled = outcome.totalWin;
       this.unsettledBet = bet;
+      this.unsettledStake = cost;
       await this.presentTumble(outcome, token);
     } else {
       const outcome = resolveRushSpin(slotsRng, bet, luck, force);
       this.unsettled = outcome.totalWin;
       this.unsettledBet = bet;
+      this.unsettledStake = cost;
       await this.presentRush(outcome, token);
     }
 
@@ -606,13 +621,14 @@ export class SlotsView {
   private settlePending(): void {
     if (this.unsettled <= 0) return;
     const payout = this.unsettled;
-    const bet = this.unsettledBet || 1;
+    const stake = this.unsettledStake || this.unsettledBet || 1;
     this.unsettled = 0;
     this.unsettledBet = 0;
-    wallet.addWin(payout, payout / bet, 'slots');
-    const tier = getWinTier(payout / bet);
+    this.unsettledStake = 0;
+    wallet.addWin(payout, payout / stake, 'slots');
+    const tier = getWinTier(payout / stake);
     if (tier !== 'none') {
-      vfx.showWinTakeover(tier, payout, payout / bet);
+      vfx.showWinTakeover(tier, payout, payout / stake);
     }
   }
 
@@ -627,7 +643,7 @@ export class SlotsView {
     for (let i = 0; i < chain.steps.length; i++) {
       if (token !== this.token) return;
       const step = chain.steps[i];
-      this.setWinText(chain.steps.slice(0, i + 1).reduce((sum, s) => sum + s.stepWin, 0) * chain.orbMultiplier);
+      this.setWinText(chain.steps.slice(0, i + 1).reduce((sum, s) => sum + s.stepWin, 0));
       sound.play('tumble-shatter', { volume: 0.6 });
       step.wonCells.forEach((pos) => {
         const el = this.cellMap.get(`${pos.col}:${pos.row}`);
@@ -643,7 +659,7 @@ export class SlotsView {
     }
 
     if (chain.orbSum > 0 && chain.clusterWin > 0) {
-      await this.lightningStrike(chain.orbSum, chain.clusterWin * chain.orbSum + chain.scatterWin, token);
+      await this.lightningStrike(chain.orbSum, chain.clusterWin * chain.orbSum, token);
       if (token !== this.token) return;
     }
 
@@ -651,6 +667,8 @@ export class SlotsView {
       await this.scatterTease(chain.scCount, token);
       if (token !== this.token) return;
     }
+
+    this.setWinText(chain.clusterWin * chain.orbMultiplier + chain.scatterWin);
 
     if (outcome.bonusTriggered) {
       await this.presentFreeSpins(outcome, token);
@@ -732,7 +750,7 @@ export class SlotsView {
     await this.wait(this.dur(280) + 60);
   }
 
-  private async lightningStrike(orbSum: number, chainWin: number, token: number): Promise<void> {
+  private async lightningStrike(orbSum: number, displayWin: number, token: number): Promise<void> {
     sound.play('lightning-orb-strike', { volume: 0.85 });
     if (this.boltEl) {
       this.boltEl.hidden = false;
@@ -761,7 +779,7 @@ export class SlotsView {
     if (target) {
       vfx.floatingText(target, `x${orbSum} MULTIPLIER`, { color: '#62eeff', size: 30 });
     }
-    this.setWinText(chainWin);
+    this.setWinText(displayWin);
   }
 
   private async scatterTease(count: number, token: number): Promise<void> {
@@ -777,20 +795,22 @@ export class SlotsView {
     sound.play('slot-bonus-loop', { loop: true, volume: 0.4 });
     if (this.fsBanner) this.fsBanner.hidden = false;
     if (this.crestEl) this.crestEl.hidden = false;
-    if (this.gmultEl) this.gmultEl.textContent = `${outcome.globalMultiplierFinal}x`;
+    if (this.gmultEl) this.gmultEl.textContent = '0x';
     this.setStatus(`FREE SPINS triggered. ${outcome.freeSpins.length} simulated spins.`);
 
     for (let i = 0; i < outcome.freeSpins.length; i++) {
       if (token !== this.token) return;
       const fs = outcome.freeSpins[i];
       if (this.fsLeftEl) this.fsLeftEl.textContent = String(outcome.freeSpins.length - i);
-      if (this.gmultEl) this.gmultEl.textContent = `${fs.globalMultiplierAfter}x`;
+      if (this.gmultEl) this.gmultEl.textContent = `${fs.globalMultiplierBefore}x`;
       this.renderTumbleGrid(fs.chain.finalGrid);
       this.setWinText(fs.win);
       const label = this.stageEl?.querySelector('.fc-cabinet__marquee span') as HTMLElement | null;
       if (label) label.textContent = `FREE SPIN ${fs.index}`;
       if (fs.win > 0) sound.play('win-rollup-tick', { volume: 0.4, playbackRate: 1.2 });
       await this.wait(this.dur(fs.chain.steps.length > 0 ? 620 : 420));
+      if (token !== this.token) return;
+      if (this.gmultEl) this.gmultEl.textContent = `${fs.globalMultiplierAfter}x`;
     }
 
     if (this.fsBanner) this.fsBanner.hidden = true;
