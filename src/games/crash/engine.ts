@@ -434,8 +434,8 @@ export class CrashEngine {
   forceHundred(now: number): void {
     godMode.consume('crash_100x');
     if (this.phase === 'in-flight') {
-      const raised = round2(displayMultiplier(this.currentMultiplier(now)) + 25);
-      this.crashPoint = Math.max(this.crashPoint, raised);
+      const draw = forcedHundredPoint(this.rng);
+      this.crashPoint = Math.max(draw, round2(displayMultiplier(this.currentMultiplier(now)) + 25));
       this.crashAt = this.launchedAt + crashTimeMs(this.crashPoint);
       return;
     }

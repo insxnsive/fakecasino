@@ -170,6 +170,7 @@ export class CrashView {
   // ---------------------------------------------------------------- lifecycle
 
   mount(container: HTMLElement): void {
+    if (this.host) this.unmount();
     this.host = container;
     this.ctrl = new AbortController();
     this.reduced = prefersReducedMotion();
@@ -558,7 +559,10 @@ export class CrashView {
 
     this.subscribed.push(
       wallet.subscribe(() => this.syncRigged()),
-      godMode.subscribe(() => this.syncArmed())
+      godMode.subscribe(() => {
+        this.syncArmed();
+        this.syncRigged();
+      })
     );
 
     this.rain.nextAt = now + nextRainDelayMs(chatRng);
@@ -906,7 +910,7 @@ export class CrashView {
   private syncRigged(): void {
     if (!this.riggedEl) return;
     const state = wallet.getState();
-    this.riggedEl.hidden = state.luckMode === 'normal';
+    this.riggedEl.hidden = state.luckMode === 'normal' && !godMode.anyArmed();
   }
 
   private syncArmed(): void {
@@ -1147,8 +1151,9 @@ export class CrashView {
   // ---------------------------------------------------------------- loop
 
   private loop = (now: number): void => {
+    if (!this.engine || !this.host) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (!this.engine) return;
+    this.reduced = prefersReducedMotion();
     this.handleTick(now);
     this.updateChat(now);
     this.updateBots(now);
