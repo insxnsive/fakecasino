@@ -1,4 +1,3 @@
-import { godMode } from '../../core/godmode';
 import type { Rng } from '../../core/rng';
 import type { LuckMode } from '../../core/types';
 
@@ -169,12 +168,9 @@ export function gateY(rows: PlinkoRows): number {
   return pegY(rows, gateRow(rows)) - dy / 2;
 }
 
-/** Probability a ball that reaches the gate is allowed through. */
-export function gatePassChance(rows: PlinkoRows, luck: LuckMode): number {
-  const base = rows === 8 ? 0.00417 : rows === 12 ? 0.00653 : 0.00893;
-  if (luck === 'streamer') return Math.min(1, base * 8);
-  if (luck === 'pain') return base * 0.35;
-  return base;
+/** Probability a ball that reaches the gate is allowed through. Exact spec q. */
+export function gatePassChance(rows: PlinkoRows): number {
+  return rows === 8 ? 0.00417 : rows === 12 ? 0.00653 : 0.00893;
 }
 
 /** Fraction of drops that pass the gate column, for the 1 in 2000 headline. */
@@ -275,12 +271,7 @@ export function resolveBallDrop(
   const { rows, risk, stake } = config;
   const geo = boardGeometry(rows);
 
-  let forced = forcedEdge;
-  if (!forced && godMode.consume('plinko_1000x')) {
-    forced = rng.next() < 0.5 ? 'left' : 'right';
-  }
-
-  const bucketIndex = sampleBucketIndex(rng, rows, risk, luck, forced);
+  const bucketIndex = sampleBucketIndex(rng, rows, risk, luck, forcedEdge);
   const dirs = arrangePath(rng, rows, bucketIndex);
 
   const baseMultiplier = tableFor(rows, risk)[bucketIndex];
@@ -308,7 +299,7 @@ export function resolveBallDrop(
   let triggeredFever = false;
   let clankedGate = false;
   if (atGate) {
-    if (!feverState.active && rng.next() < gatePassChance(rows, luck)) {
+    if (!feverState.active && rng.next() < gatePassChance(rows)) {
       triggeredFever = true;
     } else {
       clankedGate = true;

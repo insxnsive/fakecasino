@@ -3,7 +3,7 @@ import { godMode } from '../../core/godmode';
 import { createRng } from '../../core/rng';
 import { sound } from '../../core/sound';
 import type { GodModeCommand } from '../../core/types';
-import { vfx } from '../../core/vfx';
+import { prefersReducedMotion, vfx } from '../../core/vfx';
 import { getWinTier, wallet } from '../../core/wallet';
 import {
   boardGeometry,
@@ -18,6 +18,7 @@ import {
   tableFor,
   type FeverState,
   type PlinkoBallPath,
+  type PlinkoEdge,
   type PlinkoRisk,
   type PlinkoRows
 } from './engine';
@@ -25,7 +26,6 @@ import {
 const STYLE_ID = 'plk-styles';
 const MAX_BALLS = 60;
 const BET_LADDER = [1, 5, 10, 25, 50, 100, 250, 500];
-const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 
 const rng = createRng('plinko');
 
@@ -362,6 +362,7 @@ function ensureStyles(): void {
 }
 
 export function mountPlinko(container: HTMLElement): void {
+  unmountPlinko();
   ensureStyles();
   container.innerHTML = `
     <section class="plk-cabinet">
@@ -483,8 +484,10 @@ export function mountPlinko(container: HTMLElement): void {
   let feverEndsAt = 0;
   let feverPaid = 0;
   let feverStake = 50;
+  let showerQueue: { stake: number }[] = [];
+  let showerTimers: number[] = [];
 
-  let motionOff = window.matchMedia(REDUCED_QUERY).matches;
+  let motionOff = prefersReducedMotion();
   let autoOn = false;
   let autoTimer = 0;
   let holdTimer = 0;
@@ -639,6 +642,14 @@ export function mountPlinko(container: HTMLElement): void {
     feverCount.textContent = `FEVER x2: ${Math.min(feverPaid, 40)}/40`;
   };
 
+  const clearShowerTimers = (): void => {
+    for (const id of showerTimers) {
+      clearTimeout(id);
+      timers.delete(id);
+    }
+    showerTimers = [];
+  };
+
   const startFever = (triggerStake: number): void => {
     const now = nowSec();
     if (feverEndsAt > now) return;
@@ -654,13 +665,19 @@ export function mountPlinko(container: HTMLElement): void {
     sound.play('voice-fever-mode', { volume: 0.9 });
     showToast('RAINBOW FEVER: BUCKETS x2', 2200);
 
+    clearShowerTimers();
+    showerQueue = [];
+    for (let i = 0; i < 20; i++) showerQueue.push({ stake: feverStake });
     for (let i = 0; i < 20; i++) {
       const id = window.setTimeout(() => {
         timers.delete(id);
+        showerTimers = showerTimers.filter((t) => t !== id);
         if (!mounted) return;
-        launchFreeBall(feverStake);
+        const next = showerQueue.shift();
+        if (next) launchFreeBall(next.stake);
       }, 150 * i);
       timers.add(id);
+      showerTimers.push(id);
     }
   };
 
@@ -714,7 +731,12 @@ export function mountPlinko(container: HTMLElement): void {
       showToast('BET REJECTED');
       return;
     }
-    const path = resolveBallDrop(rng, { rows, risk, stake }, dropAt, luck, null, fever);
+    let forced: PlinkoEdge | null = null;
+    if (godMode.consume('plinko_1000x')) {
+      forced = rng.next() < 0.5 ? 'left' : 'right';
+      showToast('1000X EDGE BALL', 1200);
+    }
+    const path = resolveBallDrop(rng, { rows, risk, stake }, dropAt, luck, forced, fever);
     spawnBall(path, false);
     if (fever.active && feverPaid < 40) {
       feverPaid++;
@@ -794,15 +816,39 @@ export function mountPlinko(container: HTMLElement): void {
     }
   };
 
+  const drainShowerQueue = (): void => {
+    clearShowerTimers();
+    if (showerQueue.length === 0) return;
+    const now = nowSec();
+    const fever: FeverState = {
+      active: true,
+      endsAtSec: Math.max(feverEndsAt, now + 15),
+      paidBoostBalls: 40,
+      freeShower: true
+    };
+    const pending = showerQueue;
+    showerQueue = [];
+    for (const item of pending) {
+      const path = resolveBallDrop(rng, { rows, risk, stake: item.stake }, now, 'normal', null, fever);
+      if (path.payout > 0) {
+        wallet.addWin(path.payout, path.effectiveMultiplier, 'plinko');
+      }
+    }
+  };
+
   const settleAll = (): void => {
     for (const ball of balls) {
       if (!ball.settled) {
+        if (ball.path.triggeredFever && !ball.gateFired) {
+          for (let i = 0; i < 20; i++) showerQueue.push({ stake: ball.path.stake });
+        }
         ball.settled = true;
         if (ball.path.payout > 0) {
           wallet.addWin(ball.path.payout, ball.path.effectiveMultiplier, 'plinko');
         }
       }
     }
+    drainShowerQueue();
     balls = [];
     updateFlight();
   };
@@ -906,13 +952,19 @@ export function mountPlinko(container: HTMLElement): void {
     { signal }
   );
 
+  const applyMotion = (off: boolean): void => {
+    motionOff = off;
+    motionBtn.textContent = `MOTION: ${off ? 'OFF' : 'ON'}`;
+    motionBtn.classList.toggle('is-on', !off);
+    motionBtn.setAttribute('aria-pressed', String(off));
+  };
+
   motionBtn.addEventListener(
     'click',
     () => {
-      motionOff = !motionOff;
-      motionBtn.textContent = `MOTION: ${motionOff ? 'OFF' : 'ON'}`;
-      motionBtn.classList.toggle('is-on', !motionOff);
-      motionBtn.setAttribute('aria-pressed', String(motionOff));
+      const reduce = !prefersReducedMotion();
+      document.body.classList.toggle('fc-reduced-motion', reduce);
+      applyMotion(prefersReducedMotion());
     },
     { signal }
   );
@@ -943,10 +995,27 @@ export function mountPlinko(container: HTMLElement): void {
     if (e.detail === 0) drop();
   }, { signal });
 
+  const shellOverlayOpen = (): boolean => {
+    if (vfx.isTakeoverOpen()) return true;
+    const modals = document.querySelectorAll<HTMLElement>('.fc-modal');
+    for (const modal of modals) {
+      if (!modal.hidden) return true;
+    }
+    return false;
+  };
+
+  const isInteractive = (el: Element | null): boolean => {
+    if (!el || el === dropBtn) return false;
+    const tag = el.tagName;
+    if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+    if ((el as HTMLElement).isContentEditable) return true;
+    return el.closest('[role="button"], [contenteditable="true"]') !== null;
+  };
+
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || e.repeat) return;
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (shellOverlayOpen()) return;
+    if (isInteractive(e.target as Element | null) || isInteractive(document.activeElement)) return;
     e.preventDefault();
     sound.unlock();
     spaceHeld = true;
@@ -968,14 +1037,7 @@ export function mountPlinko(container: HTMLElement): void {
     riggedEl.classList.toggle('is-on', wallet.getState().luckMode !== 'normal' || armed.size > 0);
   });
 
-  const mq = window.matchMedia(REDUCED_QUERY);
-  const onMotionPref = (): void => {
-    motionOff = mq.matches;
-    motionBtn.textContent = `MOTION: ${motionOff ? 'OFF' : 'ON'}`;
-    motionBtn.classList.toggle('is-on', !motionOff);
-  };
-  mq.addEventListener('change', onMotionPref);
-  onMotionPref();
+  applyMotion(prefersReducedMotion());
 
   void assets.getImage('prop-plinko-ball').then((img) => {
     if (mounted) ballImg = img;
@@ -1181,6 +1243,8 @@ export function mountPlinko(container: HTMLElement): void {
   };
 
   const update = (now: number): void => {
+    const frameMotion = prefersReducedMotion();
+    if (frameMotion !== motionOff) applyMotion(frameMotion);
     const geo = boardGeometry(rows);
     let pegSounds = 0;
 
@@ -1280,12 +1344,10 @@ export function mountPlinko(container: HTMLElement): void {
     autoTimer = 0;
     holdTimer = 0;
     ro.disconnect();
-    mq.removeEventListener('change', onMotionPref);
     unsubWallet();
     unsubGod();
     settleAll();
     sound.stop('fever-siren-loop');
-    document.querySelector<HTMLButtonElement>('.fc-win-close')?.click();
     document.querySelector(`style[data-plinko-styles]`)?.remove();
     container.innerHTML = '';
   };
